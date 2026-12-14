@@ -19,6 +19,7 @@ import {
   Sparkles,
   RotateCcw,
   Radio,
+  ChartNoAxesCombined,
   ShieldCheck,
 } from "lucide-react";
 import { useFinance } from "@/context/FinanceContext";
@@ -64,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="px-6 py-5 flex items-center justify-between border-b border-slate-900/5 dark:border-white/[0.06]">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <Sparkles className="w-4.5 h-4.5 text-white" />
+              <ChartNoAxesCombined className="w-4.5 h-4.5 text-white" />
             </div>
             <div>
               <span className="text-[15px] font-bold tracking-tight block leading-none">
@@ -166,7 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 glass-panel border-x-0 border-t-0 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 text-white" />
+              <ChartNoAxesCombined className="w-4 h-4 text-white" />
             </div>
 
             {/* Command Palette Trigger */}
