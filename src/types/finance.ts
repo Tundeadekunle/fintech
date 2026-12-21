@@ -6,7 +6,8 @@ export type NavTab =
   | "cards"
   | "invest"
   | "analytics"
-  | "transactions";
+  | "transactions"
+  | "security";
 
 export type TransactionCategory =
   | "Income"

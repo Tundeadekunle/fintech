@@ -10,10 +10,13 @@ import { CardsView } from "@/components/views/CardsView";
 import { InvestView } from "@/components/views/InvestView";
 import { AnalyticsView } from "@/components/views/AnalyticsView";
 import { TransactionsView } from "@/components/views/TransactionsView";
+import { SecurityView } from "@/components/views/SecurityView";
 import { CommandPalette } from "@/components/modals/CommandPalette";
 import { ActionModals } from "@/components/modals/ActionModals";
 import { TransactionDrawer } from "@/components/modals/TransactionDrawer";
 import { ToastStack } from "@/components/ui/ToastStack";
+import type { AuthUser } from "@/types/auth";
+import type { NavTab } from "@/types/finance";
 
 function ActiveWorkspace() {
   const { activeTab } = useFinance();
@@ -34,6 +37,7 @@ function ActiveWorkspace() {
           {activeTab === "invest" && <InvestView />}
           {activeTab === "analytics" && <AnalyticsView />}
           {activeTab === "transactions" && <TransactionsView />}
+          {activeTab === "security" && <SecurityView />}
         </motion.div>
       </AnimatePresence>
 
@@ -45,9 +49,19 @@ function ActiveWorkspace() {
   );
 }
 
-export function AureliaApp() {
+export function AureliaApp({
+  user,
+  initialTab,
+}: {
+  user?: AuthUser;
+  initialTab?: NavTab;
+}) {
   return (
-    <FinanceProvider>
+    <FinanceProvider
+      key={`${user?.id ?? "default"}:${user?.authMethod ?? "password"}`}
+      user={user}
+      initialTab={initialTab}
+    >
       <ActiveWorkspace />
     </FinanceProvider>
   );

@@ -19,14 +19,16 @@ export function SpendingDonut({
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
 
-  let cumulativeOffset = 0;
-  const segments = budgets.map((b) => {
+  const segments = budgets.reduce<
+    Array<BudgetItem & { fraction: number; length: number; offset: number }>
+  >((acc, b) => {
     const fraction = b.spent / total;
     const length = fraction * circumference;
-    const offset = cumulativeOffset;
-    cumulativeOffset += length;
-    return { ...b, fraction, length, offset };
-  });
+    const prev = acc[acc.length - 1];
+    const offset = prev ? prev.offset + prev.length : 0;
+    acc.push({ ...b, fraction, length, offset });
+    return acc;
+  }, []);
 
   const active = segments.find((s) => s.id === hoveredId);
 

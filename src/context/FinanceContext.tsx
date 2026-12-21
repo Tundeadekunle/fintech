@@ -8,6 +8,8 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { useRouter } from "next/navigation";
+import type { AuthUser } from "@/types/auth";
 import {
   ActiveModal,
   BudgetItem,
@@ -39,7 +41,21 @@ import {
   INITIAL_WALLETS,
 } from "@/data/mockData";
 
-const STORAGE_KEY = "aurelia_fintech_state_v1";
+const STORAGE_KEY_PREFIX = "aurelia_fintech_state_v1";
+
+const DEFAULT_USER: AuthUser = {
+  id: "usr-elena",
+  name: "Elena Vance",
+  email: "elena.vance@aurelia.finance",
+  initials: "EV",
+  tier: "Private Client",
+  accountSuffix: "8842",
+};
+
+function personalizeCards(holderName: string): VirtualCard[] {
+  const upper = holderName.toUpperCase();
+  return INITIAL_CARDS.map((card) => ({ ...card, holderName: upper }));
+}
 
 interface PersistedState {
   wallets: WalletAccount[];
@@ -53,6 +69,9 @@ interface PersistedState {
 }
 
 interface FinanceContextValue {
+  user: AuthUser;
+  signingOut: boolean;
+  signOut: () => Promise<void>;
   activeTab: NavTab;
   setActiveTab: (tab: NavTab) => void;
   theme: "dark" | "light";
@@ -148,8 +167,19 @@ interface FinanceContextValue {
 
 const FinanceContext = createContext<FinanceContextValue | null>(null);
 
-export function FinanceProvider({ children }: { children: React.ReactNode }) {
-  const [activeTab, setActiveTab] = useState<NavTab>("overview");
+export function FinanceProvider({
+  children,
+  user = DEFAULT_USER,
+  initialTab = "overview",
+}: {
+  children: React.ReactNode;
+  user?: AuthUser;
+  initialTab?: NavTab;
+}) {
+  const router = useRouter();
+  const storageKey = `${STORAGE_KEY_PREFIX}_${user.id}`;
+  const [signingOut, setSigningOut] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>(initialTab);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [privacyMode, setPrivacyMode] = useState(false);
   const [liveTicker, setLiveTicker] = useState(true);
@@ -163,7 +193,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [wallets, setWallets] = useState<WalletAccount[]>(INITIAL_WALLETS);
   const [transactions, setTransactions] =
     useState<Transaction[]>(INITIAL_TRANSACTIONS);
-  const [cards, setCards] = useState<VirtualCard[]>(INITIAL_CARDS);
+  const [cards, setCards] = useState<VirtualCard[]>(() =>
+    personalizeCards(user.name)
+  );
   const [recipients, setRecipients] = useState<Recipient[]>(INITIAL_RECIPIENTS);
   const [investments, setInvestments] =
     useState<InvestmentAsset[]>(INITIAL_INVESTMENTS);
@@ -174,28 +206,35 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   // Hydrate from localStorage safely after mount
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<PersistedState>;
-        if (parsed.wallets) setWallets(parsed.wallets);
-        if (parsed.transactions) setTransactions(parsed.transactions);
-        if (parsed.cards) setCards(parsed.cards);
-        if (parsed.recipients) setRecipients(parsed.recipients);
-        if (parsed.investments) setInvestments(parsed.investments);
-        if (parsed.budgets) setBudgets(parsed.budgets);
-        if (parsed.vaults) setVaults(parsed.vaults);
-        if (parsed.scheduled) setScheduled(parsed.scheduled);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const saved = window.localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Partial<PersistedState>;
+          if (parsed.wallets) setWallets(parsed.wallets);
+          if (parsed.transactions) setTransactions(parsed.transactions);
+          if (parsed.cards) setCards(parsed.cards);
+          if (parsed.recipients) setRecipients(parsed.recipients);
+          if (parsed.investments) setInvestments(parsed.investments);
+          if (parsed.budgets) setBudgets(parsed.budgets);
+          if (parsed.vaults) setVaults(parsed.vaults);
+          if (parsed.scheduled) setScheduled(parsed.scheduled);
+        }
+        const savedTheme = window.localStorage.getItem("aurelia_theme");
+        if (savedTheme === "light" || savedTheme === "dark") {
+          setTheme(savedTheme);
+        }
+      } catch {
+        // Ignore storage errors
       }
-      const savedTheme = window.localStorage.getItem("aurelia_theme");
-      if (savedTheme === "light" || savedTheme === "dark") {
-        setTheme(savedTheme);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    setHydrated(true);
-  }, []);
+      setHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey]);
 
   // Persist to localStorage
   useEffect(() => {
@@ -211,12 +250,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         vaults,
         scheduled,
       };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      window.localStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
       // Ignore quota errors
     }
   }, [
     hydrated,
+    storageKey,
     wallets,
     transactions,
     cards,
@@ -593,7 +633,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const newCard: VirtualCard = {
         id: `card-${Date.now()}`,
         label: label.trim() || "Virtual Spending Card",
-        holderName: "ELENA VANCE",
+        holderName: user.name.toUpperCase(),
         number: num,
         last4,
         expiry: "12/29",
@@ -619,7 +659,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         variant: "success",
       });
     },
-    [pushToast]
+    [pushToast, user.name]
   );
 
   const executeTrade: FinanceContextValue["executeTrade"] = useCallback(
@@ -916,23 +956,44 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const resetDemoData = useCallback(() => {
     setWallets(INITIAL_WALLETS);
     setTransactions(INITIAL_TRANSACTIONS);
-    setCards(INITIAL_CARDS);
+    setCards(personalizeCards(user.name));
     setRecipients(INITIAL_RECIPIENTS);
     setInvestments(INITIAL_INVESTMENTS);
     setBudgets(INITIAL_BUDGETS);
     setVaults(INITIAL_VAULTS);
     setScheduled(INITIAL_SCHEDULED);
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(storageKey);
     pushToast({
       title: "Demo state restored",
       description: "All accounts, cards, and portfolios reset to initial values.",
       variant: "info",
     });
-  }, [pushToast]);
+  }, [pushToast, storageKey, user.name]);
+
+  const signOut = useCallback(async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setCommandOpen(false);
+    setActiveModal(null);
+    setSelectedTransaction(null);
+    setActiveTab("overview");
+    try {
+      await fetch("/api/auth/signout", { method: "POST" });
+    } catch {
+      // Proceed to login even if network call fails
+    } finally {
+      router.push("/login");
+      router.refresh();
+      setSigningOut(false);
+    }
+  }, [router, signingOut]);
 
   return (
     <FinanceContext.Provider
       value={{
+        user,
+        signingOut,
+        signOut,
         activeTab,
         setActiveTab,
         theme,

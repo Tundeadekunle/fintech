@@ -16,11 +16,12 @@ import {
   Moon,
   Bell,
   Send,
-  Sparkles,
   RotateCcw,
   Radio,
   ChartNoAxesCombined,
   ShieldCheck,
+  KeyRound,
+  LogOut,
 } from "lucide-react";
 import { useFinance } from "@/context/FinanceContext";
 import { NavTab } from "@/types/finance";
@@ -33,10 +34,14 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: React.ComponentType<{ classN
   { id: "invest", label: "Investments", icon: TrendingUp },
   { id: "analytics", label: "Budgets & Vaults", icon: PieChart },
   { id: "transactions", label: "Ledger", icon: ReceiptText },
+  { id: "security", label: "Security & Auth", icon: KeyRound },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const {
+    user,
+    signingOut,
+    signOut,
     activeTab,
     setActiveTab,
     theme,
@@ -146,18 +151,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <div className="flex items-center gap-3 px-2 py-1.5">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-amber-400 flex items-center justify-center text-xs font-bold text-slate-950 shadow-md">
-              EV
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-amber-400 flex items-center justify-center text-xs font-bold text-slate-950 shadow-md shrink-0">
+              {user.initials}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-ink truncate">
-                Elena Vance
+                {user.name}
               </p>
               <p className="text-[11px] text-ink-muted truncate">
-                Private Client ••8842
+                {user.tier} ••{user.accountSuffix}
               </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 disabled:opacity-60 transition-colors border border-rose-500/20"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            {signingOut ? "Signing out..." : "Sign Out"}
+          </button>
         </div>
       </aside>
 
@@ -319,6 +334,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Send Money</span>
+            </button>
+
+            {/* Mobile Sign Out */}
+            <button
+              type="button"
+              onClick={signOut}
+              disabled={signingOut}
+              title="Sign out"
+              aria-label="Sign out"
+              className="lg:hidden p-2 rounded-xl bg-elevated text-rose-500 hover:bg-rose-500/10 border border-slate-900/10 dark:border-white/[0.08] transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </header>

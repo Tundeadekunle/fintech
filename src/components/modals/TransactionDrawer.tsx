@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useFinance } from "@/context/FinanceContext";
 import { formatCurrency } from "@/data/mockData";
-import { TransactionCategory } from "@/types/finance";
+import { Transaction, TransactionCategory } from "@/types/finance";
 
 const CATEGORIES: TransactionCategory[] = [
   "Income",
@@ -31,40 +31,7 @@ const CATEGORIES: TransactionCategory[] = [
 ];
 
 export function TransactionDrawer() {
-  const {
-    selectedTransaction,
-    setSelectedTransaction,
-    updateTransactionDetails,
-    privacyMode,
-  } = useFinance();
-
-  const [note, setNote] = useState("");
-  const [category, setCategory] = useState<TransactionCategory>("Transfer");
-  const [copiedId, setCopiedId] = useState(false);
-
-  useEffect(() => {
-    if (selectedTransaction) {
-      setNote(selectedTransaction.note || "");
-      setCategory(selectedTransaction.category);
-    }
-  }, [selectedTransaction]);
-
-  const handleSave = () => {
-    if (!selectedTransaction) return;
-    updateTransactionDetails(selectedTransaction.id, { note, category });
-  };
-
-  const copyReceipt = () => {
-    if (!selectedTransaction) return;
-    const summary = `Aurelia Receipt | ${selectedTransaction.merchant} | ${formatCurrency(
-      selectedTransaction.amount,
-      selectedTransaction.currency,
-      { signed: true }
-    )} | Ref: ${selectedTransaction.id}`;
-    navigator.clipboard?.writeText(summary);
-    setCopiedId(true);
-    setTimeout(() => setCopiedId(false), 1800);
-  };
+  const { selectedTransaction, setSelectedTransaction } = useFinance();
 
   return (
     <AnimatePresence>
@@ -78,6 +45,46 @@ export function TransactionDrawer() {
             className="fixed inset-0 bg-black/55 backdrop-blur-xs"
           />
 
+          <TransactionDrawerContent
+            key={selectedTransaction.id}
+            selectedTransaction={selectedTransaction}
+          />
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function TransactionDrawerContent({
+  selectedTransaction,
+}: {
+  selectedTransaction: Transaction;
+}) {
+  const { setSelectedTransaction, updateTransactionDetails, privacyMode } =
+    useFinance();
+
+  const [note, setNote] = useState(selectedTransaction.note || "");
+  const [category, setCategory] = useState<TransactionCategory>(
+    selectedTransaction.category
+  );
+  const [copiedId, setCopiedId] = useState(false);
+
+  const handleSave = () => {
+    updateTransactionDetails(selectedTransaction.id, { note, category });
+  };
+
+  const copyReceipt = () => {
+    const summary = `Aurelia Receipt | ${selectedTransaction.merchant} | ${formatCurrency(
+      selectedTransaction.amount,
+      selectedTransaction.currency,
+      { signed: true }
+    )} | Ref: ${selectedTransaction.id}`;
+    navigator.clipboard?.writeText(summary);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 1800);
+  };
+
+  return (
           <motion.aside
             role="dialog"
             aria-modal="true"
@@ -272,8 +279,5 @@ export function TransactionDrawer() {
               </button>
             </div>
           </motion.aside>
-        </div>
-      )}
-    </AnimatePresence>
   );
 }

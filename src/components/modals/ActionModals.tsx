@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -72,6 +72,7 @@ export function ActionModals() {
             {activeModal.type === "newCard" && <NewCardModalContent />}
             {activeModal.type === "trade" && (
               <TradeModalContent
+                key={`${activeModal.symbol}-${activeModal.side}`}
                 symbol={activeModal.symbol}
                 initialSide={activeModal.side}
               />
@@ -579,10 +580,6 @@ function TradeModalContent({
   const usdWallet = wallets.find((w) => w.currency === "USD");
   const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [usdAmount, setUsdAmount] = useState("1000");
-
-  useEffect(() => {
-    setSide(initialSide);
-  }, [initialSide]);
 
   if (!asset) return null;
   const parsed = parseFloat(usdAmount) || 0;

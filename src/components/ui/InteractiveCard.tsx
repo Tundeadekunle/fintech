@@ -115,15 +115,20 @@ export function InteractiveCard({
     >
       <motion.div
         style={{ rotateX, rotateY }}
-        animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={{ type: "spring", stiffness: 180, damping: 22 }}
         className={`relative w-full h-full preserve-3d rounded-[22px] transition-shadow duration-300 ${
           selected ? "ring-2 ring-emerald-400/70 ring-offset-2 ring-offset-canvas" : ""
         }`}
       >
+        <motion.div
+          animate={{ rotateY: flipped ? 180 : 0 }}
+          transition={{ type: "spring", stiffness: 180, damping: 22 }}
+          className="relative w-full h-full preserve-3d"
+        >
         {/* FRONT FACE */}
         <div
-          className={`absolute inset-0 backface-hidden rounded-[22px] ${style.bg} border ${style.border} p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl shadow-black/40`}
+          className={`absolute inset-0 backface-hidden rounded-[22px] ${style.bg} border ${style.border} p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl shadow-black/40 ${
+            flipped ? "pointer-events-none" : ""
+          }`}
         >
           {/* Subtle metallic radial sheen */}
           <motion.div
@@ -248,7 +253,9 @@ export function InteractiveCard({
 
         {/* BACK FACE (REVEAL DETAILS) */}
         <div
-          className={`absolute inset-0 backface-hidden rotate-y-180 rounded-[22px] ${style.bg} border ${style.border} p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl shadow-black/40`}
+          className={`absolute inset-0 backface-hidden rotate-y-180 rounded-[22px] ${style.bg} border ${style.border} p-5 sm:p-6 flex flex-col justify-between overflow-hidden shadow-2xl shadow-black/40 ${
+            flipped ? "" : "pointer-events-none"
+          }`}
         >
           <div className="-mx-6 -mt-1 h-9 bg-black/75 border-y border-white/10 flex items-center justify-end px-6">
             <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase">
@@ -341,6 +348,7 @@ export function InteractiveCard({
             </button>
           </div>
         </div>
+        </motion.div>
       </motion.div>
     </div>
   );

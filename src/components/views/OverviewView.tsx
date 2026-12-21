@@ -45,6 +45,7 @@ const itemVariants = {
 
 export function OverviewView() {
   const {
+    user,
     wallets,
     cards,
     transactions,
@@ -103,7 +104,7 @@ export function OverviewView() {
             Private Treasury Overview
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mt-1">
-            Good evening, Elena
+            Good evening, {user.name.split(" ")[0]}
           </h1>
         </div>
 

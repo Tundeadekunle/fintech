@@ -16,6 +16,8 @@ import {
   ReceiptText,
   ArrowRight,
   Vault,
+  KeyRound,
+  LogOut,
 } from "lucide-react";
 import { useFinance } from "@/context/FinanceContext";
 import { formatCurrency } from "@/data/mockData";
@@ -31,6 +33,7 @@ export function CommandPalette() {
     transactions,
     setSelectedTransaction,
     privacyMode,
+    signOut,
   } = useFinance();
 
   const [query, setQuery] = useState("");
@@ -125,8 +128,26 @@ export function CommandPalette() {
         icon: ReceiptText,
         run: () => setActiveTab("transactions"),
       },
+      {
+        id: "nav-security",
+        group: "Account",
+        label: "Go to Security & Auth (2FA, Passkeys, OAuth)",
+        hint: "MFA & Keys",
+        icon: KeyRound,
+        run: () => setActiveTab("security"),
+      },
+      {
+        id: "act-signout",
+        group: "Account",
+        label: "Sign Out of Aurelia",
+        hint: "End session",
+        icon: LogOut,
+        run: () => {
+          void signOut();
+        },
+      },
     ],
-    [setActiveModal, setActiveTab, togglePrivacyMode, toggleTheme]
+    [setActiveModal, setActiveTab, togglePrivacyMode, toggleTheme, signOut]
   );
 
   const filteredActions = useMemo(() => {
